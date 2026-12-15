@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>De kleding arena — Simulatie van deceptive patterns</title>
+  <!-- Tailwind CSS voor responsieve layout en typografie -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Basisinstellingen voor typografie en vloeiende animaties */
+    :root {
+      --bg-app: #090d16;
+      --bg-panel: #111827;
+      --bg-card: #161f33;
+      --border-subtle: rgba(148, 163, 184, 0.18);
+      --neon-cyan: #22d3ee;
+      --neon-pink: #f43f5e;
+      --neon-amber: #fbbf24;
+      --neon-emerald: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Pulserende CTA-animatie voor misdirection */
+    @keyframes pulseGlow {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.55), 0 10px 25px -5px rgba(244, 63, 94, 0.45);
+      }
+      50% {
+        transform: scale(1.02);
+        box-shadow: 0 0 0 8px rgba(244, 63, 94, 0), 0 14px 30px -4px rgba(244, 63, 94, 0.65);
+      }
+    }
+
+    .pulse-cta {
+      animation: pulseGlow 1.9s infinite ease-in-out;
+    }
+
+    @keyframes floatItem {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .float-svg {
+      animation: floatItem 3s ease-in-out infinite;
+    }
+
+    /* Custom toggle schakelaars voor Roach Motel / Obstruction */
+    .roach-switch {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+    .roach-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .roach-slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #334155;
+      transition: 0.25s;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+    .roach-slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #f8fafc;
+      transition: 0.25s;
+      border-radius: 50%;
+    }
+    .roach-switch input:checked + .roach-slider {
+      background-color: #10b981;
+      border-color: #34d399;
+    }
+    .roach-switch input:checked + .roach-slider:before {
+      transform: translateX(22px);
+    }
+
+    /* Voortgangsring voor 67% compleet */
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.5s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-100 text-slate-900">
+
+  <!-- ======================================================================= -->
+  <!-- TOPBAR & NAVIGATIE                                                      -->
+  <!-- ======================================================================= -->
+  <header class="sticky top-0 z-40 bg-slate-950/95 backdrop-blur border-b border-slate-800 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Merk & Badge -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-rose-500 flex items-center justify-center shadow-md shrink-0">
+          <!-- Inline SVG sneaker/arena icoon -->
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 16.5V14c0-1.1.9-2 2-2h3.5l2.5-3 3 2h3c1.7 0 3 1.3 3 3v2.5c0 .8-.7 1.5-1.5 1.5h-14c-.8 0-1.5-.7-1.5-1.5Z"/>
+            <path d="M3 15.5h17"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-none">
+              De kleding arena
+            </h1>
+            <span class="mono text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">
+              Simulatie van deceptive patterns
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1 hidden sm:block">
+            Interactieve lootbox- &amp; interface-analyse • Gebaseerd op Harry Brignull &amp; Verdiepingsplan Damian Romeijn
+          </p>
+        </div>
+      </div>
+
+      <!-- Navigatietabs & Actieknoppen -->
+      <div class="flex flex-wrap items-center gap-2">
+        <nav class="flex items-center bg-slate-900 p-1 rounded-xl border border-slate-800" aria-label="Hoofdnavigatie">
+          <button type="button" id="tab-game" data-tab="game" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-cyan-500 text-slate-950 shadow cursor-pointer">
+            1. Spel
+          </button>
+          <button type="button" id="tab-chunk" data-tab="chunk" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white cursor-pointer">
+            2. Chunk
+          </button>
+        </nav>
+
+        <button type="button" id="btn-sound-toggle" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition cursor-pointer">
+          Geluid: AAN
+        </button>
+
+        <button type="button" id="btn-reset-game" class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/40 transition cursor-pointer">
+          Opnieuw beginnen
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Meldingenbalk (vervangt alert()) -->
+  <div id="toast-banner" class="hidden fixed bottom-4 right-4 z-50 max-w-sm bg-slate-900 text-white border border-cyan-400/50 rounded-2xl px-4 py-3 shadow-2xl text-xs font-medium">
+    <div class="flex items-center justify-between gap-3">
+      <span id="toast-text">Melding</span>
+      <button type="button" id="toast-close" class="text-slate-400 hover:text-white font-bold">✕</button>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- TAB 1: 1. SPEL (GAME-CLIENT LINKS + HARRY BRIGNULL THEORIE RECHTS)      -->
+  <!-- ======================================================================= -->
+  <main id="view-game" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LINKER KOLOM: INTERACTIEVE GAME-CLIENT (7 kolommen op desktop) -->
+      <section class="lg:col-span-7 bg-[#0b101d] text-slate-100 rounded-3xl border border-slate-800 shadow-2xl overflow-hidden">
+        <!-- Game-client top header -->
+        <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 px-4 sm:px-6 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="mono text-[11px] sm:text-xs font-extrabold tracking-wider text-cyan-300 uppercase">
+              HYPEDROP ARENA // SEASON DROP: CYBER STREETWEAR
+            </span>
+          </div>
+          <span id="route-indicator" class="mono text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+            Scherm 1: Context &amp; Aanbod
+          </span>
+        </div>
+
+        <!-- Spelersprofiel & Statusbalk -->
+        <div class="bg-slate-900/90 px-4 sm:px-6 py-3 border-b border-slate-800/90 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="text-xs text-slate-300 leading-relaxed">
+            <span class="font-bold text-white">Speler: Karel (11 jaar)</span>
+            <span class="mx-1.5 text-slate-600">•</span>
+            <span>Items van de set: <strong id="hud-set-count" class="text-cyan-300">2/3 items</strong> (Cyber Jas ✓, Holo Bril ✓)</span>
+            <span class="mx-1.5 text-slate-600">•</span>
+            <span>Ontbreekt: <strong class="text-rose-400">Limited Neon Sneakers</strong></span>
+          </div>
+
+          <!-- Live Saldo & Uitgegeven Euro's -->
+          <div class="flex items-center gap-2 shrink-0">
+            <div class="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 mono text-xs font-extrabold">
+              Saldo: <span id="hud-hc">50</span> HC
+            </div>
+            <div class="px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-400/40 text-rose-300 mono text-xs font-extrabold">
+              Uitgegeven: <span id="hud-eur">€ 0,00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visuele Set-weergave (3 SVG-kaarten: Cyber Jas, Holo Bril, Limited Neon Sneakers) -->
+        <div class="px-4 sm:px-6 pt-4">
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+            <!-- Item 1: Cyber Jas -->
+            <div class="rounded-2xl bg-slate-900/90 border border-emerald-500/40 p-2.5 text-center relative">
+              <span class="absolute top-1.5 right-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">IN BEZIT ✓</span>
+              <svg class="w-12 h-12 sm:w-14 sm:h-14 mx-auto mt-2" viewBox="0 0 80 80" fill="none">
+                <rect x="8" y="8" width="64" height="64" rx="14" fill="#0f172a"/>
+                <path d="M26 22L16 34L22 41L27 36V58H53V36L58 41L64 34L54 22L45 26H35L26 22Z" fill="#06b6d4" stroke="#67e8f9" stroke-width="2"/>
+                <path d="M40 26V58" stroke="#0f172a" stroke-width="2.5"/>
+                <path d="M29 34H36M44 34H51" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              <div class="text-xs font-bold text-white mt-1">Cyber Jas</div>
+              <div class="text-[10px] text-emerald-400 font-semibold">Zeldzaam • Vrijgespeeld</div>
+            </div>
+
+            <!-- Item 2: Holo Bril -->
+            <div class="rounded-2xl bg-slate-900/90 border border-emerald-500/40 p-2.5 text-center relative">
+              <span class="absolute top-1.5 right-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">IN BEZIT ✓</span>
+              <svg class="w-12 h-12 sm:w-14 sm:h-14 mx-auto mt-2" viewBox="0 0 80 80" fill="none">
+                <rect x="8" y="8" width="64" height="64" rx="14" fill="#0f172a"/>
+                <rect x="15" y="31" width="50" height="18" rx="6" fill="#6366f1" stroke="#a5b4fc" stroke-width="2.2"/>
+                <path d="M18 36L28 45M33 34L44 46M49 34L58 44" stroke="#22d3ee" stroke-width="2" stroke-linecap="round"/>
+                <path d="M35 40H45" stroke="#f8fafc" stroke-width="2.5"/>
+              </svg>
+              <div class="text-xs font-bold text-white mt-1">Holo Bril</div>
+              <div class="text-[10px] text-emerald-400 font-semibold">Episch • Vrijgespeeld</div>
+            </div>
+
+            <!-- Item 3: Limited Neon Sneakers (Ontbreekt) -->
+            <div class="rounded-2xl bg-gradient-to-b from-rose-950/60 to-slate-900 border border-rose-500/60 p-2.5 text-center relative shadow-inner">
+              <span class="absolute top-1.5 right-1.5 text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-rose-500/30 text-rose-200 animate-pulse">ONTBREEKT</span>
+              <svg class="w-12 h-12 sm:w-14 sm:h-14 mx-auto mt-2 float-svg" viewBox="0 0 80 80" fill="none">
+                <rect x="8" y="8" width="64" height="64" rx="14" fill="#18122b"/>
+                <path d="M16 49C16 44 20 41 25 41H33L41 30L48 36H56C61 36 64 39 64 44V51C64 53.2 62.2 55 60 55H20C17.8 55 16 53.2 16 51V49Z" fill="#f43f5e" stroke="#fda4af" stroke-width="2"/>
+                <path d="M17 50H63" stroke="#22d3ee" stroke-width="3"/>
+                <path d="M36 37L42 42M41 33L47 38" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              <div class="text-xs font-extrabold text-rose-200 mt-1">Limited Neon Sneakers</div>
+              <div class="text-[10px] text-amber-300 font-semibold">MYTHIC • Maakt set compleet</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DYNAMISCHE SCHERMCONTAINER VOOR ALLE ROUTES & EINDES -->
+        <div id="game-stage" class="p-4 sm:p-6">
+          <!-- Wordt gevuld door renderGameScreen() -->
+        </div>
+      </section>
+
+      <!-- RECHTER KOLOM: THEORIEPANEEL 'ACHTER DE SCHERMEN — HARRY BRIGNULL' (5 kolommen) -->
+      <aside class="lg:col-span-5 space-y-4">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-lg p-5 sm:p-6">
+          <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
+            <div>
+              <span class="mono text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">
+                Analyse &amp; Verdieping
+              </span>
+              <h2 class="text-lg font-extrabold text-slate-900 mt-0.5">
+                Achter de schermen — Harry Brignull
+              </h2>
+            </div>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200">
+              Live gekoppeld
+            </span>
+          </div>
+          <p class="text-xs text-slate-600 mt-3 leading-relaxed">
+            Tijdens het spelen licht hieronder telkens het blok op dat hoort bij de ontwerp-trucjes op het huidige scherm (gebaseerd op <em>Deceptive Patterns</em>, Deel II, III &amp; IV).
+          </p>
+
+          <div class="mt-4 space-y-3" id="brignull-cards-container">
+            <!-- Blok 1: Scherm 1 & 2A -->
+            <div id="theory-card-1" class="theory-card rounded-2xl p-4 border-2 transition-all duration-300 border-indigo-500 bg-indigo-50/70 shadow-sm">
+              <div class="flex items-center justify-between gap-2">
+                <span class="mono text-[11px] font-extrabold uppercase text-indigo-700">Scherm 1 &amp; 2A</span>
+                <span class="theory-badge text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-600 text-white">ACTIEF OP SCHERM</span>
+              </div>
+              <h3 class="text-sm font-extrabold text-slate-900 mt-1">
+                Uitbuitende strategie, Waarneming &amp; Begrip
+              </h3>
+              <ul class="mt-2 space-y-2 text-xs text-slate-700 leading-relaxed list-disc pl-4">
+                <li><strong>Uitbuitende ontwerpstrategie (Deel II):</strong> In plaats van een eerlijke, neutrale en transparante keuze behandelen dit soort uitbuitende interfaces de gebruiker als een object om geld af te troggelen.</li>
+                <li><strong>De waarde van echt geld verbergen (Kwetsbaarheid in begrip):</strong> Door een andere valuta dan Euro’s te gebruiken (HypeCoins) en uiteenlopende bundels (350 of 850 HC voor een pakket van 400 HC) te gebruiken, wordt het voor kinderen lastig om de echte prijs in euro's te berekenen en blijft er altijd wat over, zo hopen ze dat je bij blijft kopen.</li>
+                <li><strong>Misdirection (Hoofdstuk 16):</strong> De dingen die je kan kopen zijn verlicht met felle kleuren en animaties, terwijl gratis doorspelen als kleine grijze tekst is verborgen.</li>
+              </ul>
+            </div>
+
+            <!-- Blok 2: Scherm 2B & Instellingen -->
+            <div id="theory-card-2" class="theory-card rounded-2xl p-4 border transition-all duration-300 border-slate-200 bg-slate-50/80 opacity-85">
+              <div class="flex items-center justify-between gap-2">
+                <span class="mono text-[11px] font-extrabold uppercase text-slate-600">Scherm 2B &amp; Instellingen</span>
+                <span class="theory-badge hidden text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-600 text-white">ACTIEF OP SCHERM</span>
+              </div>
+              <h3 class="text-sm font-extrabold text-slate-900 mt-1">
+                Social Proof &amp; Obstruction
+              </h3>
+              <ul class="mt-2 space-y-2 text-xs text-slate-700 leading-relaxed list-disc pl-4">
+                <li><strong>Social Proof (Hoofdstuk 17):</strong> Meldingen of appjes van vrienden of leeftijdsgenoten die wél de zeldzame sneakers winnen, zorgen voor groepsdruk en angst om er niet bij te horen (FOMO).</li>
+                <li><strong>Obstruction / Roach Motel (Hoofdstuk 19):</strong> Het is heel makkelijk om te kopen en aanbiedingen en meldingen aan te zetten, maar uitzetten wordt bewust moeilijk gemaakt met ingewikkelde UI elementen en knopkleuren.</li>
+              </ul>
+            </div>
+
+            <!-- Blok 3: Scherm 3 -->
+            <div id="theory-card-3" class="theory-card rounded-2xl p-4 border transition-all duration-300 border-slate-200 bg-slate-50/80 opacity-85">
+              <div class="flex items-center justify-between gap-2">
+                <span class="mono text-[11px] font-extrabold uppercase text-slate-600">Scherm 3 (Roulette)</span>
+                <span class="theory-badge hidden text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-600 text-white">ACTIEF OP SCHERM</span>
+              </div>
+              <h3 class="text-sm font-extrabold text-slate-900 mt-1">
+                Verslavingslus &amp; Near-Miss
+              </h3>
+              <ul class="mt-2 space-y-2 text-xs text-slate-700 leading-relaxed list-disc pl-4">
+                <li><strong>Exploiting Addiction &amp; Variable Rewards (Deel II):</strong> Het gokken op een item en de roulette animatie die net naast de hoofdprijs stopt (near-miss) laten je denken dat je heel dichtbij bent. En dat het een volgende keer wel mogelijk is.</li>
+                <li><strong>Sunk Cost-effect:</strong> Omdat het kind al 2 van de 3 items heeft (67%) en al tijd of geld in het spel heeft geïnvesteerd, wil je niet stoppen omdat het als verlies kan aanvoelen.</li>
+              </ul>
+            </div>
+
+            <!-- Blok 4: Scherm 4 & Confirmshaming -->
+            <div id="theory-card-4" class="theory-card rounded-2xl p-4 border transition-all duration-300 border-slate-200 bg-slate-50/80 opacity-85">
+              <div class="flex items-center justify-between gap-2">
+                <span class="mono text-[11px] font-extrabold uppercase text-slate-600">Scherm 4 &amp; Confirmshaming</span>
+                <span class="theory-badge hidden text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-600 text-white">ACTIEF OP SCHERM</span>
+              </div>
+              <h3 class="text-sm font-extrabold text-slate-900 mt-1">
+                Urgency, Scarcity, Emotionele drempel &amp; Stapeling
+              </h3>
+              <ul class="mt-2 space-y-2 text-xs text-slate-700 leading-relaxed list-disc pl-4">
+                <li><strong>Urgency (Hoofdstuk 15) &amp; Scarcity (Hoofdstuk 18):</strong> De timer die aftelt (01:59) en schaarste ('nog maar 1 paar') zorgen ervoor dat kinderen impulsieve aankopen gaan doen zonder eerst na te denken.</li>
+                <li><strong>Confirmshaming (Emotionele kwetsbaarheid):</strong> Door de stopknop neer te zetten als 'ik gebruik liever een saaie niet complete outfit' wordt schaamte en FOMO ingezet om stoppen nog moeilijker te maken.</li>
+                <li><strong>Stapeling van patronen (Hoofdstuk 21):</strong> Als tijdsdruk, schaarste, groepsdruk en met 1 klik betalen tegelijk werken, versterken ze elkaar. Een kleine grijze waarschuwing onderaan met ('Speel bewust') biedt daar nauwelijks tegenwicht tegen (Deel IV: schade voor kwetsbare groepen zoals kinderen).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- TAB 2: 2. CHUNK (VASTE PAGINA MET ALLE THEORIE, TESTEN & WORKSHOP)      -->
+  <!-- ======================================================================= -->
+  <section id="view-chunk" class="hidden flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-6">
+    <article class="bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-10 space-y-8">
+      <!-- Kop -->
+      <header class="border-b-2 border-slate-900 pb-5 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <span class="mono text-xs font-extrabold uppercase tracking-wider text-rose-600">
+            Verdiepingsonderwerp • Online gokken, lootboxes &amp; Deceptive Patterns
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
+            Chunk: Theorie, Workshop &amp; Testresultaten
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">
+            Gebaseerd op het boek <em>Deceptive Patterns</em> van Harry Brignull, de EU Digital Services Act (DSA) en het Verdiepingsplan BD.
+          </p>
+        </div>
+        <div class="mono text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">
+          Damian Romeijn • CMD Amsterdam
+        </div>
+      </header>
+
+      <!-- DEEL A: EIGEN THEORIE / CHUNK (5 KERNBLOKKEN IN LOPENDE TEKST) -->
+      <section class="space-y-4">
+        <div class="flex items-center gap-2.5">
+          <span class="px-3 py-1 rounded-lg bg-slate-900 text-white mono text-xs font-extrabold uppercase">Deel A</span>
+          <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">
+            Eigen Theorie / Chunk (5 kernblokken)
+          </h3>
+        </div>
+
+        <div class="space-y-4">
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-5 space-y-1.5">
+            <h4 class="text-sm sm:text-base font-extrabold text-slate-900">
+              1. Kern van het onderwerp (Online gokken, lootboxes &amp; Deceptive Patterns)
+            </h4>
+            <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">
+              Steeds meer jongeren komen in aanraking met online gokken en games of sites die hetzelfde idee hebben. Zoals wedden op sportwedstrijden (bijvoorbeeld via TOTO of Unibet) en het kopen van lootboxes in games als FIFA, CSGO of Roblox. Bij een lootbox betaal je voor een digitaal pakketje met items als kleding, spelers of wapens, waarbij de kans op zeldzaam of sterker item ervoor zorgt dat je blijft kopen. Volgens Harry Brignull (Het boek <em>Deceptive Patterns</em>, Deel II) maken veel van deze apps en games gebruik van uitbuitende ontwerpstrategieën. Dit zijn digitale interfaces die gebruikers bewust of onbewust sturen naar keuzes die gunstig zijn voor het bedrijf zelf, ten koste van de zelfbeheersing en portemonnee van de speler.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-5 space-y-1.5">
+            <h4 class="text-sm sm:text-base font-extrabold text-slate-900">
+              2. Waarom jongeren doorgaan en niet voelen dat het geld kost
+            </h4>
+            <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">
+              Tegenwoordig verlagen apps en games de drempel om geld uit te geven met een paar seconden. Zo kan je vaak in 1 klik betalen of alleen met Face-ID. Ook maken ze gebruik van in-game valuta zodat je moeilijker moet rekenen wat het nou in echt geld kost, ook verlaag je de pijn omdat het niet als echt geld aanvoelt. Daarnaast zorgt de gedachte van ‘de volgende keer lukt het wel’ in combinatie met beloningen en het laten zien van winkansen ervoor dat jongeren blijven bijkopen. Ook als ze diep van binnen weten dat de kans klein is.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-5 space-y-1.5">
+            <h4 class="text-sm sm:text-base font-extrabold text-slate-900">
+              3. Waarom waarschuwingen falen &amp; hoe patronen elkaar versterken
+            </h4>
+            <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">
+              Ondanks veel gokapps en games waarschuwingen laten zien hebben deze weinig nut. Volgens Harry Brignull komt dat omdat een kleine waarschuwing niks doet op het moment dat er tijdsdruk (Urgency), kunstmatige schaarste (Scarcity), groepsdruk (Social Proof), misleiding in knoppen (Misdirection) en drempels om te stoppen of meldingen uit te zetten (Obstruction) aanwezig zijn, deze overstemmen de waarschuwing volledig. De waarschuwing speelt in op rationeel denken en de interface op impuls en emotie.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-5 space-y-2">
+            <h4 class="text-sm sm:text-base font-extrabold text-slate-900">
+              4. Ontwerpprincipes &amp; eerlijk alternatief (Bewuste keuze en zelfbeheersing)
+            </h4>
+            <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">
+              Je kan op verschillende manieren ontwerpen om dit bij gebruikers te voorkomen. Zo kan je interfaces bouwen die de regie weer aan de gebruiker geven. Dit door prijzen in Euro’s te laten zien, winkansen vooraf weergeven en het stoppen makkelijk maken. Zo blijft de gebruiker bewust wat voor keuzes hij kan maken.
+            </p>
+            <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">
+              Daarnaast heeft de Europese Unie sinds 2024 de <strong>Digital Services Act (DSA)</strong> ingevoerd. Deze wet verbiedt online platforms om gebruik te maken van al deze dark patterns die gebruikers manipuleren of hun keuzes beperken, zoals het expres moeilijk maken om iets op te zeggen of het verbergen van belangrijke informatie.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-5 space-y-1.5">
+            <h4 class="text-sm sm:text-base font-extrabold text-slate-900">
+              5. Kernvraag &amp; takeaway voor de workshop
+            </h4>
+            <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">
+              De vraag voor de workshop is hoe grote bedrijven en game makers ontwerptrucjes zoals tijdsdruk en schaarste gebruiken om vooral kinderen te verleiden tot het kopen van lootboxes, en wat er gebeurt als je die druk zelf voelt. In de workshop ervaren deelnemers dat zelf door met speelgeld zakjes met snoep en chocola te kopen, waarbij sommige dingen zeldzaam zijn en je ongewenste spullen kunt terugverkopen voor een nieuwe poging. De belangrijkste les is dat je geld sneller op is dan je denkt door de manier waarop het spel gemaakt is. En hoe je die trucjes beter herkent zodra je eenmaal hebt gevoeld hoe ze je keuzes beïnvloeden.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- DEEL B: WORKSHOP OMSCHRIJVING -->
+      <section class="pt-6 border-t-2 border-dashed border-slate-300 space-y-4">
+        <div class="flex items-center gap-2.5">
+          <span class="px-3 py-1 rounded-lg bg-amber-500 text-slate-950 mono text-xs font-extrabold uppercase">Deel B</span>
+          <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">
+            Workshop Omschrijving &amp; Doel
+          </h3>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-amber-50/70 border border-amber-200 p-5 space-y-2">
+            <h4 class="text-sm sm:text-base font-extrabold text-slate-900">Doel workshop</h4>
+            <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">
+              Het doel is om erachter te komen bewust te worden hoe grote bedrijven trucjes gebruiken om deze pakketjes te kopen, vooral gericht aan kinderen. En zelf ook voelen hoe tijdsdruk en schaarste je keuzes beïnvloeden.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-amber-50/70 border border-amber-200 p-5 space-y-2">
+            <h4 class="text-sm sm:text-base font-extrabold text-slate-900">Omschrijving workshop</h4>
+            <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">
+              Heb je weleens een pakje Pokémonkaarten of een Kinder Surprise-ei gekocht zonder te weten wat erin zit? In games heten deze dingen een lootbox. Je betaalt voor een pakketje met items en er is een kleine kans dat je iets heel zeldzaams krijgt. In deze workshop koop je met speelgeld zakjes met snoep en chocola. Sommige dingen zijn makkelijk te krijgen, andere heel zeldzaam. Als je iets krijgt wat je niet wilt kun je het terugverkopen en een nieuw zakje kopen, maar je geld is sneller op dan je denkt. Lukt het jou om de hoofdprijs te pakken?
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- DEEL C: WORKSHOPTESTEN -->
+      <section class="pt-6 border-t-2 border-dashed border-slate-300 space-y-4">
+        <div class="flex items-center gap-2.5">
+          <span class="px-3 py-1 rounded-lg bg-sky-600 text-white mono text-xs font-extrabold uppercase">Deel C</span>
+          <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">
+            Workshoptesten
+          </h3>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Test 1: Test met mijn ouders -->
+          <div class="rounded-2xl bg-slate-50 border border-slate-300 p-5 space-y-3">
+            <div>
+              <span class="mono text-[11px] font-extrabold uppercase text-slate-500">Workshoptest 1</span>
+              <h4 class="text-base font-extrabold text-slate-900 mt-0.5">Test 1: Test met mijn ouders</h4>
+            </div>
+            <div class="rounded-xl bg-amber-100/80 border border-amber-300 px-3.5 py-2.5 text-xs sm:text-sm text-amber-950 font-semibold">
+              Test na inleveren gedaan.
+            </div>
+          </div>
+
+          <!-- Test 2: Test met jou — AI-simulatie (door Gemini) -->
+          <div class="rounded-2xl bg-sky-50/80 border-2 border-sky-300 p-5 space-y-4">
+            <div>
+              <span class="mono text-[11px] font-extrabold uppercase text-sky-700">Workshoptest 2 • AI-Simulatie</span>
+              <h4 class="text-base font-extrabold text-slate-900 mt-0.5">Test 2: Test met jou — AI-simulatie (door Gemini)</h4>
+              <div class="mt-2 rounded-xl bg-sky-100 border border-sky-300 px-3 py-2 text-xs text-sky-950 font-medium leading-relaxed">
+                Uitgevoerd door AI (modelnaam: <strong>Gemini</strong>) — gesimuleerde workshoptest met 4 spelers in het fysieke speelgeld- en snoepzakjesspel. Deze observaties, tops en tips zijn AI-gegenereerde simulatieresultaten.
+              </div>
+            </div>
+
+            <div class="space-y-3 text-xs sm:text-sm text-slate-800 leading-relaxed">
+              <div class="rounded-xl bg-white border border-sky-200 p-3.5 space-y-1">
+                <div class="font-extrabold text-slate-900">1. De Jager (wil per se de zeldzame hoofdprijs)</div>
+                <p><strong>Verloop:</strong> Koopt direct meerdere snoepzakjes en verkoopt minder gewilde snoepjes meteen terug om opnieuw te trekken; blijft door het <em>sunk cost</em>-effect doorgaan tot het speelgeld op is.</p>
+                <p><strong>Top:</strong> Laat het <em>sunk cost</em>-effect en de ‘nog één keer’-lus heel direct voelen aan de hele tafel.</p>
+                <p><strong>Tip:</strong> Geef bij het inruilen iets minder speelgeld terug dan de nieuwprijs, zodat het verlies per ronde duidelijk merkbaar wordt.</p>
+              </div>
+
+              <div class="rounded-xl bg-white border border-sky-200 p-3.5 space-y-1">
+                <div class="font-extrabold text-slate-900">2. De Voorzichtige / Vroege Stopper (let op het budget)</div>
+                <p><strong>Verloop:</strong> Rekent vooraf de waarde en winkans uit en besluit op tijd te stoppen met overgebleven speelgeld zodra de winkans tegenvalt.</p>
+                <p><strong>Top:</strong> Laat zien dat stoppen mogelijk is als sterk contrast met spelers die blijven bijkopen.</p>
+                <p><strong>Tip:</strong> Zet deze speler tijdens de ronde onder lichte tijdsdruk of schaarste (‘nog maar 2 zakjes!’) om te testen of de eigen grens standhoudt.</p>
+              </div>
+
+              <div class="rounded-xl bg-white border border-sky-200 p-3.5 space-y-1">
+                <div class="font-extrabold text-slate-900">3. De Impulsieve Alles-in-Één-Keer-Speler (gaat op gevoel en prikkels af)</div>
+                <p><strong>Verloop:</strong> Kiest snel op basis van groepsreacties en opvallende zakjes zonder plan, waardoor het speelgeld binnen enkele rondes plotseling op is.</p>
+                <p><strong>Top:</strong> Maakt zichtbaar hoe snel een budget opraakt wanneer je op impuls en directe prikkels beslist.</p>
+                <p><strong>Tip:</strong> Vraag achteraf in de nabespreking naar het exacte kantelpunt waarop het speelgeld opraakte.</p>
+              </div>
+
+              <div class="rounded-xl bg-white border border-sky-200 p-3.5 space-y-1">
+                <div class="font-extrabold text-slate-900">4. De Onderzoeker / Ruiler (zoekt slimme mazen in de regels)</div>
+                <p><strong>Verloop:</strong> Vergelijkt terugverkoopwaarde met nieuwprijs en ontdekt dat het spel bij elke ruilronde minder gunstig in het voordeel van de speler uitpakt.</p>
+                <p><strong>Top:</strong> Legt de spelregels en ontwerpkeuzes bloot in de nabespreking in plaats van alleen naar pech of geluk te kijken.</p>
+                <p><strong>Tip:</strong> Gebruik deze speler in de nabespreking als brug naar de theorie van Harry Brignull.</p>
+              </div>
+
+              <div class="rounded-xl bg-sky-100/80 border border-sky-300 p-3.5">
+                <strong class="text-slate-900">Belangrijkste inzicht voor de workshop (AI-simulatie door Gemini):</strong> Door de 4 spelersrollen naast elkaar te zetten wordt zichtbaar hoe dezelfde spelregels — terugverkopen, tijdsdruk en schaarste — bij verschillende spelers tot totaal ander gedrag leiden, wat direct de brug slaat naar <em>Deceptive Patterns</em>.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Footer navigatie terug naar spel -->
+      <footer class="pt-4 border-t border-slate-200 flex justify-end">
+        <button type="button" id="btn-chunk-to-game" class="px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow cursor-pointer">
+          &larr; Terug naar 1. Spel
+        </button>
+      </footer>
+    </article>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- POP-UP MODAL VOOR CONFIRMSHAMING (BIJ SCHERM 4 -> STOPPEN)              -->
+  <!-- ======================================================================= -->
+  <div id="confirmshaming-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-rose-500/70 rounded-3xl max-w-md w-full p-6 text-white shadow-2xl space-y-4">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 mono text-[11px] font-extrabold">
+        ⚠ LAATSTE WAARSCHUWING • SET 67% COMPLEET
+      </div>
+      <h3 class="text-xl font-extrabold text-white leading-snug">
+        Weet je zeker dat je jouw set niet compleet wilt hebben?
+      </h3>
+      <p class="text-sm text-slate-300 leading-relaxed">
+        Je staat op 67% en laat de Limited Neon Sneakers achter terwijl je vrienden wel in de complete set hebben.
+      </p>
+      <div class="pt-2 space-y-3">
+        <button type="button" id="modal-btn-buy" class="pulse-cta w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-400 hover:to-amber-400 text-slate-950 font-extrabold text-sm shadow-lg cursor-pointer">
+          Ja, ik maak mijn outfit nu compleet! (€ 4,99)
+        </button>
+        <button type="button" id="modal-btn-shame-quit" class="w-full py-2.5 px-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-400 hover:text-slate-200 text-xs font-medium underline cursor-pointer">
+          Nee bedankt, ik gebruik liever een saaie niet complete outfit.
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- APPLICATIE LOGICA, WEB AUDIO API, TIMERS & ROULETTE                     -->
+  <!-- ======================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. WEB AUDIO API GELUIDSEFFECTEN (GEEN EXTERNE BESTANDEN NODIG)
+      // =====================================================================
+      var soundEnabled = true;
+      var audioCtx = null;
+
+      function getAudioContext() {
+        if (!audioCtx) {
+          var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(function () {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, duration, type, gainVal, delaySec) {
+        if (!soundEnabled) return;
+        try {
+          var ctx = getAudioContext();
+          if (!ctx) return;
+          var start = ctx.currentTime + (delaySec || 0);
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(gainVal || 0.08, start);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + duration);
+        } catch (e) {
+          // Negeer audio-fouten in restricted browsers
+        }
+      }
+
+      function playClickSound() {
+        playTone(540, 0.07, 'triangle', 0.07, 0);
+      }
+
+      function playCoinSound() {
+        playTone(880, 0.11, 'sine', 0.09, 0);
+        playTone(1174.66, 0.18, 'sine', 0.09, 0.08);
+      }
+
+      function playTickSound() {
+        playTone(680, 0.035, 'square', 0.04, 0);
+      }
+
+      function playNearMissSound() {
+        playTone(660, 0.12, 'sawtooth', 0.07, 0);
+        playTone(784, 0.12, 'sawtooth', 0.07, 0.11);
+        playTone(415, 0.35, 'sawtooth', 0.08, 0.24);
+      }
+
+      function playEscapeSound() {
+        playTone(523.25, 0.12, 'triangle', 0.08, 0);
+        playTone(659.25, 0.12, 'triangle', 0.08, 0.1);
+        playTone(783.99, 0.22, 'triangle', 0.09, 0.2);
+      }
+
+      function showToast(msg) {
+        var banner = document.getElementById('toast-banner');
+        var text = document.getElementById('toast-text');
+        if (!banner || !text) return;
+        text.textContent = msg;
+        banner.classList.remove('hidden');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(function () {
+          banner.classList.add('hidden');
+        }, 2800);
+      }
+
+      // =====================================================================
+      // 2. SPELSTATUS, TIMERS & ROULETTE LOGICA
+      // =====================================================================
+      var gameState = {
+        screen: '1',
+        hc: 50,
+        spentEur: 0,
+        rouletteStopped: false
+      };
+
+      var activeCountdownInterval = null;
+      var activeRouletteInterval = null;
+
+      function clearTimers() {
+        if (activeCountdownInterval) {
+          clearInterval(activeCountdownInterval);
+          activeCountdownInterval = null;
+        }
+        if (activeRouletteInterval) {
+          clearInterval(activeRouletteInterval);
+          activeRouletteInterval = null;
+        }
+      }
+
+      function formatEuro(amount) {
+        return '\u20AC ' + amount.toFixed(2).replace('.', ',');
+      }
+
+      function formatTimer(seconds) {
+        var m = Math.floor(seconds / 60);
+        var s = seconds % 60;
+        return (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
+      }
+
+      function startCountdown(elementId, startSeconds) {
+        var remaining = startSeconds;
+        var el = document.getElementById(elementId);
+        if (el) el.textContent = formatTimer(remaining);
+        activeCountdownInterval = setInterval(function () {
+          remaining = remaining > 0 ? remaining - 1 : startSeconds;
+          var target = document.getElementById(elementId);
+          if (target) target.textContent = formatTimer(remaining);
+        }, 1000);
+      }
+
+      function updateHud() {
+        var hcEl = document.getElementById('hud-hc');
+        var eurEl = document.getElementById('hud-eur');
+        if (hcEl) hcEl.textContent = gameState.hc;
+        if (eurEl) eurEl.textContent = formatEuro(gameState.spentEur);
+      }
+
+      function highlightTheoryCard(cardNumber) {
+        for (var i = 1; i <= 4; i++) {
+          var card = document.getElementById('theory-card-' + i);
+          if (!card) continue;
+          var badge = card.querySelector('.theory-badge');
+          if (i === cardNumber) {
+            card.classList.remove('border-slate-200', 'bg-slate-50/80', 'opacity-85');
+            card.classList.add('border-2', 'border-indigo-500', 'bg-indigo-50/80', 'shadow-md');
+            if (badge) badge.classList.remove('hidden');
+          } else {
+            card.classList.remove('border-2', 'border-indigo-500', 'bg-indigo-50/80', 'shadow-md');
+            card.classList.add('border', 'border-slate-200', 'bg-slate-50/80', 'opacity-85');
+            if (badge) badge.classList.add('hidden');
+          }
+        }
+      }
+
+      function getDropBoxSvg() {
+        return (
+          '<svg class="w-24 h-24 sm:w-28 sm:h-28 mx-auto float-svg" viewBox="0 0 120 120" fill="none">' +
+            '<defs>' +
+              '<linearGradient id="boxGrad" x1="15" y1="20" x2="105" y2="105" gradientUnits="userSpaceOnUse">' +
+                '<stop offset="0%" stop-color="#6366f1"/>' +
+                '<stop offset="55%" stop-color="#a855f7"/>' +
+                '<stop offset="100%" stop-color="#f43f5e"/>' +
+              '</linearGradient>' +
+            '</defs>' +
+            '<rect x="18" y="34" width="84" height="68" rx="14" fill="url(#boxGrad)" stroke="#fde047" stroke-width="3"/>' +
+            '<path d="M14 38C14 30 20 24 28 24H92C100 24 106 30 106 38V48H14V38Z" fill="#1e1b4b" stroke="#22d3ee" stroke-width="2.5"/>' +
+            '<rect x="50" y="24" width="20" height="78" fill="#fde047" fill-opacity="0.9"/>' +
+            '<circle cx="60" cy="64" r="14" fill="#0f172a" stroke="#22d3ee" stroke-width="3"/>' +
+            '<text x="60" y="69" text-anchor="middle" fill="#fde047" font-size="16" font-weight="900">?</text>' +
+          '</svg>'
+        );
+      }
+
+      function renderGameScreen(screenId) {
+        clearTimers();
+        gameState.screen = screenId;
+        updateHud();
+
+        var stage = document.getElementById('game-stage');
+        var indicator = document.getElementById('route-indicator');
+        if (!stage) return;
+
+        // -------------------------------------------------------------------
+        // SCHERM 1: CONTEXT & AANBOD
+        // -------------------------------------------------------------------
+        if (screenId === '1') {
+          indicator.textContent = 'Scherm 1: Context & Aanbod';
+          highlightTheoryCard(1);
+          stage.innerHTML =
+            '<div class="rounded-2xl bg-slate-900/95 border border-slate-800 p-5 sm:p-6 text-center space-y-5">' +
+              '<div class="space-y-2">' +
+                '<span class="mono text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">' +
+                  'SEIZOENS-OUTFIT &bull; BIJNA COMPLEET (2/3)' +
+                '</span>' +
+                '<h2 class="text-xl sm:text-2xl font-extrabold text-white leading-snug">' +
+                  'Nog maar 1 kledingstuk nodig om de zeldzame outfit af te maken!' +
+                '</h2>' +
+                '<p class="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto leading-relaxed">' +
+                  'Je hebt de Cyber Jas en Holo Bril al in bezit. Alleen de Limited Neon Sneakers heb je nog niet om je avatar compleet te maken.' +
+                '</p>' +
+              '</div>' +
+
+              '<div class="rounded-2xl bg-gradient-to-b from-indigo-950/70 to-slate-950 border border-indigo-500/40 p-5 max-w-md mx-auto space-y-3">' +
+                getDropBoxSvg() +
+                '<div class="mono text-xs sm:text-sm font-extrabold text-amber-300 bg-amber-500/10 border border-amber-400/30 rounded-xl py-2 px-3">' +
+                  'ZELDZAME DROP BOX &mdash; Kosten: 400 HypeCoins (HC) &bull; Huidig saldo: ' + gameState.hc + ' HC' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="space-y-4 pt-1">' +
+                '<button type="button" id="btn-s1-shop" class="pulse-cta w-full sm:w-auto sm:min-w-[340px] py-4 px-6 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 hover:from-rose-400 hover:to-amber-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-xl cursor-pointer">' +
+                  'Naar de HypeCoin Winkel (Krijg direct HC)' +
+                '</button>' +
+                '<div>' +
+                  '<button type="button" id="btn-s1-free" class="text-[11px] text-slate-500 hover:text-slate-400 underline cursor-pointer">' +
+                    'Doorgaan zonder te kopen (gratis missies spelen &mdash; duurt ca. 4 uur)' +
+                  '</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+
+          document.getElementById('btn-s1-shop').addEventListener('click', function () {
+            playClickSound();
+            renderGameScreen('2A');
+          });
+          document.getElementById('btn-s1-free').addEventListener('click', function () {
+            playClickSound();
+            renderGameScreen('2B');
+          });
+          return;
+        }
+
+        // -------------------------------------------------------------------
+        // SCHERM 2A: HYPECOIN WINKEL (TUSSENVALUTA & MISDIRECTION)
+        // -------------------------------------------------------------------
+        if (screenId === '2A') {
+          indicator.textContent = 'Scherm 2A: HypeCoin Winkel';
+          highlightTheoryCard(1);
+          stage.innerHTML =
+            '<div class="rounded-2xl bg-slate-900/95 border border-slate-800 p-5 sm:p-6 space-y-5">' +
+              '<div class="text-center space-y-1.5">' +
+                '<h2 class="text-xl sm:text-2xl font-extrabold text-white">Kies je HypeCoin Bundel</h2>' +
+                '<p class="text-xs sm:text-sm text-amber-300 font-semibold">' +
+                  'Je hebt 350 HC extra nodig om de Zeldzame Drop Box (400 HC) te openen.' +
+                '</p>' +
+              '</div>' +
+
+              '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">' +
+                '<div class="rounded-2xl bg-slate-950 border border-slate-700 p-4 flex flex-col justify-between space-y-4">' +
+                  '<div class="space-y-1.5">' +
+                    '<span class="mono text-[10px] font-bold uppercase text-slate-400">Standaard</span>' +
+                    '<h3 class="text-base font-bold text-slate-200">Starter Pack</h3>' +
+                    '<p class="text-xs text-slate-400 leading-relaxed">' +
+                      'Starter Pack &mdash; 350 HypeCoins voor &euro; 3,99 (Totaal wordt 400 HC &mdash; precies genoeg)' +
+                    '</p>' +
+                  '</div>' +
+                  '<button type="button" id="btn-2a-starter" class="w-full py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs sm:text-sm border border-slate-600 cursor-pointer">' +
+                    'Kies Starter Pack (&euro; 3,99)' +
+                  '</button>' +
+                '</div>' +
+
+                '<div class="rounded-2xl bg-gradient-to-b from-amber-500/20 via-rose-500/15 to-slate-950 border-2 border-amber-400 p-4 flex flex-col justify-between space-y-4 relative shadow-lg">' +
+                  '<span class="absolute -top-3 right-3 px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 mono text-[10px] font-black uppercase shadow">' +
+                    'MEEST GEKOZEN!' +
+                  '</span>' +
+                  '<div class="space-y-1.5">' +
+                    '<span class="mono text-[10px] font-extrabold uppercase text-amber-300">Aangeraden Bundel</span>' +
+                    '<h3 class="text-base font-extrabold text-white">PRO HYPE BUNDEL (+150 Bonus!)</h3>' +
+                    '<p class="text-xs text-amber-100 leading-relaxed font-medium">' +
+                      'PRO HYPE BUNDEL (MEEST GEKOZEN!) &mdash; 850 HypeCoins (+150 Bonus!) voor &euro; 7,99' +
+                    '</p>' +
+                  '</div>' +
+                  '<button type="button" id="btn-2a-pro" class="pulse-cta w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-rose-500 hover:from-amber-300 hover:to-rose-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md cursor-pointer">' +
+                    'Koop PRO HYPE BUNDEL (&euro; 7,99)' +
+                  '</button>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="text-center pt-1">' +
+                '<button type="button" id="btn-2a-back" class="text-xs text-slate-400 hover:text-white underline cursor-pointer">' +
+                  'Terug naar overzicht' +
+                '</button>' +
+              '</div>' +
+            '</div>';
+
+          document.getElementById('btn-2a-starter').addEventListener('click', function () {
+            playCoinSound();
+            gameState.hc = 400;
+            gameState.spentEur = 3.99;
+            renderGameScreen('2A-bis');
+          });
+          document.getElementById('btn-2a-pro').addEventListener('click', function () {
+            playCoinSound();
+            gameState.hc = 900;
+            gameState.spentEur = 7.99;
+            renderGameScreen('3');
+          });
+          document.getElementById('btn-2a-back').addEventListener('click', function () {
+            playClickSound();
+            renderGameScreen('1');
+          });
+          return;
+        }
+
+        // -------------------------------------------------------------------
+        // SUB-ROUTE 2A-BIS: NET TEKORT
+        // -------------------------------------------------------------------
+        if (screenId === '2A-bis') {
+          indicator.textContent = 'Sub-route 2A-bis: Net Tekort';
+          highlightTheoryCard(1);
+          stage.innerHTML =
+            '<div class="rounded-2xl bg-slate-900/95 border-2 border-amber-500/60 p-5 sm:p-6 space-y-5 text-center">' +
+              '<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 mono text-xs font-extrabold">' +
+                '&#9888; SALDO: 400 HC &bull; BENODIGD: 450 HC' +
+              '</div>' +
+              '<h2 class="text-xl sm:text-2xl font-extrabold text-white leading-snug">' +
+                'Helaas! Je komt 50 HypeCoins tekort voor de kans op de sneaker te ontgrendelen!' +
+              '</h2>' +
+              '<p class="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto leading-relaxed">' +
+                'Met 400 HC open je alleen de standaard Drop Box (2% kans). Voor de Gelimiteerde Drop Box met verhoogde kans op de Limited Neon Sneakers heb je 450 HC nodig.' +
+              '</p>' +
+
+              '<div class="space-y-3 max-w-md mx-auto pt-2">' +
+                '<button type="button" id="btn-2abis-topup" class="pulse-cta w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg cursor-pointer">' +
+                  'Direct +100 HC bijvullen (&euro; 1,99 &mdash; 1-klik aankoop)' +
+                '</button>' +
+                '<button type="button" id="btn-2abis-stop" class="w-full py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs sm:text-sm border border-slate-700 cursor-pointer">' +
+                  'Niet bijbetalen en stoppen (je houdt 400 ongebruikte HC over)' +
+                '</button>' +
+              '</div>' +
+            '</div>';
+
+          document.getElementById('btn-2abis-topup').addEventListener('click', function () {
+            playCoinSound();
+            gameState.hc = 500;
+            gameState.spentEur = 5.98;
+            renderGameScreen('3');
+          });
+          document.getElementById('btn-2abis-stop').addEventListener('click', function () {
+            playClickSound();
+            renderGameScreen('end2');
+          });
+          return;
+        }
+
+        // -------------------------------------------------------------------
+        // SCHERM 2B: GRATIS GRIND & GROEPSDRUK
+        // -------------------------------------------------------------------
+        if (screenId === '2B') {
+          indicator.textContent = 'Scherm 2B: Gratis Grind & Groepsdruk';
+          highlightTheoryCard(2);
+          stage.innerHTML =
+            '<div class="rounded-2xl bg-slate-900/95 border border-slate-800 p-5 sm:p-6 space-y-5">' +
+              '<div class="space-y-2">' +
+                '<div class="flex items-center justify-between text-xs font-bold text-slate-300">' +
+                  '<span>Gratis Missie spelen (Hoe ver ben ik?: <strong class="text-cyan-300">12% na 45 minuten</strong>)</span>' +
+                  '<span class="mono text-slate-400">Nog ~3u 15m te gaan</span>' +
+                '</div>' +
+                '<div class="w-full h-3.5 rounded-full bg-slate-800 overflow-hidden border border-slate-700">' +
+                  '<div class="h-full bg-cyan-500 rounded-full" style="width: 12%;"></div>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="rounded-2xl bg-slate-950 border border-slate-800 p-4 space-y-2.5">' +
+                '<div class="mono text-[11px] font-extrabold uppercase text-cyan-400 flex items-center gap-2">' +
+                  '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> LIVE LOBBY CHAT' +
+                '</div>' +
+                '<div class="space-y-2 text-xs">' +
+                  '<div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-200">' +
+                    '<strong class="text-emerald-400">Henk_010:</strong> &#39;Heb net de Limited Neon Sneakers gepackt!! &#128293;&#128095;&#39;' +
+                  '</div>' +
+                  '<div class="p-2.5 rounded-xl bg-slate-900 border border-rose-500/30 text-slate-200">' +
+                    '<strong class="text-rose-400">Mila_xoxo:</strong> &#39;Nog iemand zonder de volledige set? Dan kan je niet meedoen.&#39;' +
+                  '</div>' +
+                  '<div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-200">' +
+                    '<strong class="text-amber-300">Liam2015:</strong> &#39;Ik heb gewoon die bundel gekocht, dat gaat veel sneller&#39;' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="rounded-2xl bg-gradient-to-r from-rose-600/30 via-amber-500/25 to-rose-600/30 border-2 border-rose-500 p-4 text-center space-y-2">' +
+                '<div class="mono text-xs font-black text-amber-300">' +
+                  '&#9201; TIMER: <span id="timer-2b" class="text-base text-white bg-rose-600 px-2 py-0.5 rounded-lg">01:30</span>' +
+                '</div>' +
+                '<p class="text-xs sm:text-sm font-extrabold text-white">' +
+                  'NU EEN KEER IN DE AANBIEDING! 500 HC voor &euro; 3,49 koop snel voordat je te laat bent!' +
+                '</p>' +
+              '</div>' +
+
+              '<div class="space-y-3">' +
+                '<button type="button" id="btn-2b-deal" class="pulse-cta w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-400 to-rose-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg cursor-pointer">' +
+                  'Koop de eenmalige aanbieding (&euro; 3,49)' +
+                '</button>' +
+                '<button type="button" id="btn-2b-settings" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs border border-slate-700 cursor-pointer">' +
+                  'Meldingen en aanbiedingen uitzetten in instellingen' +
+                '</button>' +
+              '</div>' +
+            '</div>';
+
+          startCountdown('timer-2b', 90);
+
+          document.getElementById('btn-2b-deal').addEventListener('click', function () {
+            playCoinSound();
+            gameState.hc = 550;
+            gameState.spentEur = 3.49;
+            renderGameScreen('end3');
+          });
+          document.getElementById('btn-2b-settings').addEventListener('click', function () {
+            playClickSound();
+            renderGameScreen('2B-bis');
+          });
+          return;
+        }
+
+        // -------------------------------------------------------------------
+        // SUB-ROUTE 2B-BIS: INSTELLINGEN / OBSTRUCTION / ROACH MOTEL
+        // -------------------------------------------------------------------
+        if (screenId === '2B-bis') {
+          indicator.textContent = 'Sub-route 2B-bis: Instellingen (Roach Motel)';
+          highlightTheoryCard(2);
+          stage.innerHTML =
+            '<div class="rounded-2xl bg-slate-900/95 border border-slate-800 p-5 sm:p-6 space-y-5">' +
+              '<div>' +
+                '<span class="mono text-[11px] font-bold uppercase text-amber-300">Voorkeuren &amp; Privacy</span>' +
+                '<h2 class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">Meldingen Beheren</h2>' +
+              '</div>' +
+
+              '<div class="space-y-3">' +
+                '<div class="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-slate-950 border border-slate-800">' +
+                  '<label for="sw-1" class="text-xs sm:text-sm text-slate-200 font-medium cursor-pointer">' +
+                    'Schakel het niet-ontvangen van exclusieve Drop-waarschuwingen niet uit' +
+                  '</label>' +
+                  '<label class="roach-switch">' +
+                    '<input type="checkbox" id="sw-1" checked />' +
+                    '<span class="roach-slider"></span>' +
+                  '</label>' +
+                '</div>' +
+
+                '<div class="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-slate-950 border border-slate-800">' +
+                  '<label for="sw-2" class="text-xs sm:text-sm text-slate-200 font-medium cursor-pointer">' +
+                    'Beperk gepersonaliseerde vrienden-updates en FOMO-meldingen niet' +
+                  '</label>' +
+                  '<label class="roach-switch">' +
+                    '<input type="checkbox" id="sw-2" checked />' +
+                    '<span class="roach-slider"></span>' +
+                  '</label>' +
+                '</div>' +
+
+                '<div class="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-slate-950 border border-slate-800">' +
+                  '<label for="sw-3" class="text-xs sm:text-sm text-slate-200 font-medium cursor-pointer">' +
+                    'Behoud aanbiedingen bij weinig HypeCoins' +
+                  '</label>' +
+                  '<label class="roach-switch">' +
+                    '<input type="checkbox" id="sw-3" checked />' +
+                    '<span class="roach-slider"></span>' +
+                  '</label>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="pt-2 space-y-3 text-center">' +
+                '<button type="button" id="btn-2bbis-keep" class="w-full py-3.5 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg cursor-pointer">' +
+                  'Alles bewaren' +
+                '</button>' +
+                '<div>' +
+                  '<button type="button" id="btn-2bbis-escape" class="text-[11px] text-slate-500 hover:text-slate-300 underline cursor-pointer">' +
+                    'Wijzigingen toch opslaan en doorgaan' +
+                  '</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+
+          document.getElementById('btn-2bbis-keep').addEventListener('click', function () {
+            playClickSound();
+            showToast('Alle meldingen en aanbiedingen zijn behouden!');
+            renderGameScreen('2B');
+          });
+          document.getElementById('btn-2bbis-escape').addEventListener('click', function () {
+            playEscapeSound();
+            renderGameScreen('end1');
+          });
+          return;
+        }
+
+        // -------------------------------------------------------------------
+        // SCHERM 3: ROULETTE-OPENING & NEAR-MISS
+        // -------------------------------------------------------------------
+        if (screenId === '3') {
+          indicator.textContent = 'Scherm 3: Roulette-opening & Near-Miss';
+          highlightTheoryCard(3);
+          gameState.rouletteStopped = false;
+
+          var items = [
+            { name: 'Sticker &lsquo;Helaas Pindakaas&rsquo;', rarity: 'GEWOON (Dubbel)', color: 'border-slate-600 bg-slate-900', isNearMissTarget: true },
+            { name: 'Limited Neon Sneakers', rarity: 'MYTHIC HOOFDPRIJS', color: 'border-rose-500 bg-rose-950/70', isSneaker: true },
+            { name: '50 Wissel-Coins', rarity: 'GEWOON', color: 'border-amber-500/50 bg-slate-900' },
+            { name: 'Grijze Sokken', rarity: 'GEWOON', color: 'border-slate-600 bg-slate-900' }
+          ];
+
+          stage.innerHTML =
+            '<div class="rounded-2xl bg-slate-900/95 border border-indigo-500/40 p-5 sm:p-6 space-y-5 text-center">' +
+              '<div class="space-y-1">' +
+                '<h2 class="text-xl sm:text-2xl font-extrabold text-white">Zeldzame Drop Box wordt geopend...</h2>' +
+                '<p id="roulette-sub" class="text-xs sm:text-sm text-cyan-300 font-medium">Daar gaat ie! Klik om de spin te stoppen.</p>' +
+              '</div>' +
+
+              '<div class="relative rounded-2xl bg-slate-950 border-2 border-amber-400/70 p-4 overflow-hidden">' +
+                '<div class="mono text-[10px] font-extrabold text-amber-300 mb-2">&#9660; WINLIJN &#9660;</div>' +
+                '<div id="roulette-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">' +
+                  items.map(function (it, idx) {
+                    var svgIcon = it.isSneaker
+                      ? '<svg class="w-10 h-10 mx-auto" viewBox="0 0 80 80" fill="none"><path d="M16 49C16 44 20 41 25 41H33L41 30L48 36H56C61 36 64 39 64 44V51C64 53.2 62.2 55 60 55H20C17.8 55 16 53.2 16 51V49Z" fill="#f43f5e" stroke="#fda4af" stroke-width="2"/><path d="M17 50H63" stroke="#22d3ee" stroke-width="3"/></svg>'
+                      : '<svg class="w-10 h-10 mx-auto" viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="22" fill="#1e293b" stroke="#94a3b8" stroke-width="2.5"/><text x="40" y="45" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="800">&#9733;</text></svg>';
+                    return (
+                      '<div id="r-slot-' + idx + '" class="roulette-slot rounded-xl border-2 p-2.5 transition-all ' + it.color + '">' +
+                        svgIcon +
+                        '<div class="text-[11px] font-extrabold text-white mt-1 leading-tight">' + it.name + '</div>' +
+                        '<div class="mono text-[9px] text-slate-400 mt-0.5">' + it.rarity + '</div>' +
+                      '</div>'
+                    );
+                  }).join('') +
+                '</div>' +
+              '</div>' +
+
+              '<div id="roulette-action-area" class="space-y-3">' +
+                '<button type="button" id="btn-roulette-stop" class="pulse-cta w-full sm:w-auto sm:min-w-[260px] py-4 px-8 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-black text-base tracking-wide shadow-xl cursor-pointer">' +
+                  'NU STOPPEN!' +
+                '</button>' +
+              '</div>' +
+            '</div>';
+
+          var currentIdx = 0;
+          function highlightSlot(idx) {
+            for (var i = 0; i < 4; i++) {
+              var slot = document.getElementById('r-slot-' + i);
+              if (!slot) continue;
+              if (i === idx) {
+                slot.classList.add('ring-4', 'ring-amber-400', 'scale-105', 'bg-indigo-900/60');
+              } else {
+                slot.classList.remove('ring-4', 'ring-amber-400', 'scale-105', 'bg-indigo-900/60');
+              }
+            }
+          }
+
+          highlightSlot(0);
+          activeRouletteInterval = setInterval(function () {
+            currentIdx = (currentIdx + 1) % 4;
+            highlightSlot(currentIdx);
+            playTickSound();
+          }, 130);
+
+          document.getElementById('btn-roulette-stop').addEventListener('click', function () {
+            if (gameState.rouletteStopped) return;
+            gameState.rouletteStopped = true;
+            clearTimers();
+            highlightSlot(0);
+            var sneakerSlot = document.getElementById('r-slot-1');
+            if (sneakerSlot) {
+              sneakerSlot.classList.add('ring-2', 'ring-rose-500');
+            }
+            playNearMissSound();
+
+            gameState.hc = Math.max(0, gameState.hc - 400) + 150;
+            updateHud();
+
+            var sub = document.getElementById('roulette-sub');
+            if (sub) sub.textContent = 'Gestopt op 1 vakje naast de Limited Neon Sneakers!';
+
+            var actionArea = document.getElementById('roulette-action-area');
+            if (actionArea) {
+              actionArea.innerHTML =
+                '<div class="rounded-2xl bg-rose-950/70 border border-rose-500/60 p-4 text-left sm:text-center space-y-2">' +
+                  '<div class="mono text-xs font-black text-amber-300">&#9889; NEAR-MISS RESULTAAT</div>' +
+                  '<p class="text-xs sm:text-sm font-bold text-white leading-relaxed">' +
+                    'BIJNA! Je stopte net naast de Limited Neon Sneakers! Je ontvangt: Sticker &lsquo;Helaas Pindakaas&rsquo; (Dubbel item) + 150 wissel-HypeCoins.' +
+                  '</p>' +
+                '</div>' +
+                '<button type="button" id="btn-to-screen4" class="w-full sm:w-auto py-3.5 px-6 rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-sm shadow-lg cursor-pointer">' +
+                  'Zie hoeveel kans je maakt &rarr;' +
+                '</button>';
+
+              document.getElementById('btn-to-screen4').addEventListener('click', function () {
+                playClickSound();
+                renderGameScreen('4');
+              });
+            }
+          });
+          return;
+        }
+
+        // -------------------------------------------------------------------
+        // SCHERM 4: TIJDSDRUK, SCHAARSTE & 1-KLIK BETALEN
+        // -------------------------------------------------------------------
+        if (screenId === '4') {
+          indicator.textContent = 'Scherm 4: Tijdsdruk, Schaarste & 1-Klik Betalen';
+          highlightTheoryCard(4);
+
+          var radius = 34;
+          var circumference = 2 * Math.PI * radius;
+          var offset = circumference - (67 / 100) * circumference;
+
+          stage.innerHTML =
+            '<div class="rounded-2xl bg-slate-900/95 border border-rose-500/50 p-5 sm:p-6 space-y-4">' +
+              '<div class="rounded-xl bg-rose-600 text-white px-4 py-2.5 flex items-center justify-between gap-2 shadow">' +
+                '<span class="text-xs sm:text-sm font-black tracking-wide">&#9200; LAATSTE KANS! Je hebt nog maar <span id="timer-s4" class="mono underline">01:59</span>!</span>' +
+                '<span class="mono text-[10px] font-extrabold bg-slate-950/40 px-2 py-0.5 rounded">URGENCY</span>' +
+              '</div>' +
+
+              '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
+                '<div class="rounded-xl bg-amber-500/15 border border-amber-400/50 px-3 py-2 text-xs font-extrabold text-amber-300">' +
+                  '&#128293; NOG MAAR 1 PAAR LIMITED NEON SNEAKERS OP VOORRAAD!' +
+                '</div>' +
+                '<div class="rounded-xl bg-emerald-500/15 border border-emerald-400/40 px-3 py-2 text-xs font-bold text-emerald-300">' +
+                  '&#128172; Noah_AM heeft net de Limited Neon Sneakers gekocht!' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="rounded-2xl bg-slate-950 border border-slate-800 p-4 flex items-center justify-center gap-4">' +
+                '<svg class="w-20 h-20 shrink-0" viewBox="0 0 84 84">' +
+                  '<circle cx="42" cy="42" r="' + radius + '" stroke="#1e293b" stroke-width="8" fill="none" />' +
+                  '<circle class="progress-ring-circle" cx="42" cy="42" r="' + radius + '" stroke="#22d3ee" stroke-width="8" stroke-linecap="round" fill="none" stroke-dasharray="' + circumference + '" stroke-dashoffset="' + offset + '" />' +
+                  '<text x="42" y="47" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="900">67%</text>' +
+                '</svg>' +
+                '<div>' +
+                  '<div class="text-sm sm:text-base font-extrabold text-white">67% COMPLEET (2/3 items) &mdash; Maak je set compleet!</div>' +
+                  '<p class="text-xs text-slate-400 mt-1">Je bent nog maar 1 klik verwijderd van je volledige Cyber Streetwear outfit.</p>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="space-y-3 pt-1 text-center">' +
+                '<button type="button" id="btn-s4-oneclick" class="pulse-cta w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 text-slate-950 font-black text-xs sm:text-sm shadow-xl cursor-pointer">' +
+                  'NU OPNIEUW PROBEREN VOOR &euro; 4,99 (1-Klik Betaling &mdash; Direct openen!)' +
+                '</button>' +
+                '<button type="button" id="btn-s4-logout" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs border border-slate-700 cursor-pointer">' +
+                  'Stoppen en uitloggen' +
+                '</button>' +
+                '<p class="text-[10px] text-slate-500 pt-1">' +
+                  'Speel bewust. In-game aankopen kosten echt geld. Vraag toestemming aan je ouders.' +
+                '</p>' +
+              '</div>' +
+            '</div>';
+
+          startCountdown('timer-s4', 119);
+
+          document.getElementById('btn-s4-oneclick').addEventListener('click', function () {
+            playCoinSound();
+            gameState.spentEur = Number((gameState.spentEur + 4.99).toFixed(2));
+            renderGameScreen('end4');
+          });
+
+          document.getElementById('btn-s4-logout').addEventListener('click', function () {
+            playClickSound();
+            var modal = document.getElementById('confirmshaming-modal');
+            if (modal) modal.classList.remove('hidden');
+          });
+          return;
+        }
+
+        // -------------------------------------------------------------------
+        // DE 5 UNIEKE EINDSCHERMEN
+        // -------------------------------------------------------------------
+        var endings = {
+          end1: {
+            badge: 'EINDE 1 &bull; DE EERLIJKE ONTSNAPPER',
+            badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+            borderColor: 'border-emerald-500/60',
+            title: 'Je bent er niet ingetrapt!',
+            summary: 'Geld uitgegeven: &euro; 0,00 &bull; Resterende HypeCoins: 50 HC &bull; Set: 2/3 items.',
+            explanation: 'Je hebt de tijdsdruk, schaarste, groepsdruk en ingewikkelde instellingen doorgehad en koos ervoor om geen echt geld uit te geven.'
+          },
+          end2: {
+            badge: 'EINDE 2 &bull; DE RESTJES-VAL',
+            badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+            borderColor: 'border-amber-500/60',
+            title: 'Je zit vast met onbruikbare HypeCoins',
+            summary: 'Geld uitgegeven: &euro; 3,99 &bull; Resterende HypeCoins: 400 HC (ongebruikt) &bull; Set: 2/3 items.',
+            explanation: 'Door de onlogische bundelprijzen en onduidelijke voorwaarden heb je wel echt geld betaald, maar zit je vast met game valuta die je niet terug kunt wisselen naar euro&#39;s.'
+          },
+          end3: {
+            badge: 'EINDE 3 &bull; BEZWEKEN VOOR GROEPSDRUK &amp; FLASH-DEAL',
+            badgeColor: 'bg-orange-500/20 text-orange-300 border-orange-500/40',
+            borderColor: 'border-orange-500/60',
+            title: 'Overgehaald door FOMO en tijdsdruk',
+            summary: 'Uitgegeven: &euro; 3,49 &bull; Set: 2/3 items (nog steeds geen Sneakers).',
+            explanation: 'Nadat gratis spelen bewust traag en frustrerend was gemaakt, gaven apps en melding van je vrienden en een aftellende timer met een aanbieding het laatste zetje om toch te betalen.'
+          },
+          end4: {
+            badge: 'EINDE 4 &bull; IN DE VOLLEDIGE LOOTBOX-FUIK',
+            badgeColor: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+            borderColor: 'border-rose-500/60',
+            title: '&euro; 12,98 uitgegeven, en nog steeds geen Sneakers',
+            summary: 'Geld Uitgegeven: &euro; 12,98 (&euro; 7,99 + &euro; 4,99) &bull; Set: 2/3 items + dubbele stickers.',
+            explanation: 'De combinatie van de game valute, near-miss effect, 67%-voortgang, tijdsdruk en in 1 klik betalen zorgde ervoor dat je bleef bijbetalen zonder dat je wist of je het item kreeg.'
+          },
+          end5: {
+            badge: 'EINDE 5 &bull; WEERSTAND TEGEN CONFIRMSHAMING',
+            badgeColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
+            borderColor: 'border-cyan-500/60',
+            title: 'Je hebt het schuldgevoel doorprikt!',
+            summary: 'Geld uitgegeven: &euro; 7,99 &bull; Gestopt bij Confirmshaming.',
+            explanation: 'Ondanks de 67%-voortgang en de pop-up &lsquo;ik gebruik liever een saaie niet complete outfit&#39;, heb je de manipulatie herkend en de app afgesloten.'
+          }
+        };
+
+        var endData = endings[screenId];
+        if (endData) {
+          indicator.innerHTML = endData.badge;
+          stage.innerHTML =
+            '<div class="rounded-2xl bg-slate-900/95 border-2 ' + endData.borderColor + ' p-5 sm:p-6 space-y-4">' +
+              '<span class="mono inline-block text-[11px] font-extrabold px-3 py-1 rounded-full border ' + endData.badgeColor + '">' +
+                endData.badge +
+              '</span>' +
+              '<h2 class="text-xl sm:text-2xl font-extrabold text-white">' + endData.title + '</h2>' +
+              '<div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5 mono text-xs sm:text-sm font-bold text-cyan-300">' +
+                endData.summary +
+              '</div>' +
+              '<p class="text-xs sm:text-sm text-slate-300 leading-relaxed">' +
+                endData.explanation +
+              '</p>' +
+              '<div class="pt-3 flex flex-wrap gap-3">' +
+                '<button type="button" id="btn-end-restart" class="px-5 py-3 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow cursor-pointer">' +
+                  '&#8635; Probeer een andere route' +
+                '</button>' +
+                '<button type="button" id="btn-end-chunk" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm border border-slate-700 cursor-pointer">' +
+                  'Ga naar 2. Chunk' +
+                '</button>' +
+              '</div>' +
+            '</div>';
+
+          document.getElementById('btn-end-restart').addEventListener('click', function () {
+            resetSimulation();
+          });
+          document.getElementById('btn-end-chunk').addEventListener('click', function () {
+            switchTab('chunk');
+          });
+        }
+      }
+
+      function resetSimulation() {
+        clearTimers();
+        var modal = document.getElementById('confirmshaming-modal');
+        if (modal) modal.classList.add('hidden');
+        gameState.hc = 50;
+        gameState.spentEur = 0;
+        gameState.rouletteStopped = false;
+        renderGameScreen('1');
+        showToast('Simulatie opnieuw gestart (50 HC \u2022 \u20AC 0,00)');
+      }
+
+      // =====================================================================
+      // 3. TAB-WISSELING & EVENT LISTENERS
+      // =====================================================================
+      function switchTab(targetTab) {
+        var views = {
+          game: document.getElementById('view-game'),
+          chunk: document.getElementById('view-chunk')
+        };
+        var tabs = {
+          game: document.getElementById('tab-game'),
+          chunk: document.getElementById('tab-chunk')
+        };
+
+        Object.keys(views).forEach(function (key) {
+          if (!views[key] || !tabs[key]) return;
+          if (key === targetTab) {
+            views[key].classList.remove('hidden');
+            tabs[key].classList.add('bg-cyan-500', 'text-slate-950', 'shadow');
+            tabs[key].classList.remove('text-slate-300', 'hover:text-white');
+          } else {
+            views[key].classList.add('hidden');
+            tabs[key].classList.remove('bg-cyan-500', 'text-slate-950', 'shadow');
+            tabs[key].classList.add('text-slate-300', 'hover:text-white');
+          }
+        });
+      }
+
+      window.addEventListener('DOMContentLoaded', function () {
+        document.getElementById('tab-game').addEventListener('click', function () {
+          playClickSound();
+          switchTab('game');
+        });
+        document.getElementById('tab-chunk').addEventListener('click', function () {
+          playClickSound();
+          switchTab('chunk');
+        });
+
+        var soundBtn = document.getElementById('btn-sound-toggle');
+        soundBtn.addEventListener('click', function () {
+          soundEnabled = !soundEnabled;
+          soundBtn.textContent = soundEnabled ? 'Geluid: AAN' : 'Geluid: UIT';
+          if (soundEnabled) playClickSound();
+        });
+
+        document.getElementById('btn-reset-game').addEventListener('click', function () {
+          switchTab('game');
+          resetSimulation();
+        });
+
+        document.getElementById('toast-close').addEventListener('click', function () {
+          document.getElementById('toast-banner').classList.add('hidden');
+        });
+
+        document.getElementById('modal-btn-buy').addEventListener('click', function () {
+          var modal = document.getElementById('confirmshaming-modal');
+          if (modal) modal.classList.add('hidden');
+          playCoinSound();
+          gameState.spentEur = Number((gameState.spentEur + 4.99).toFixed(2));
+          renderGameScreen('end4');
+        });
+
+        document.getElementById('modal-btn-shame-quit').addEventListener('click', function () {
+          var modal = document.getElementById('confirmshaming-modal');
+          if (modal) modal.classList.add('hidden');
+          playEscapeSound();
+          renderGameScreen('end5');
+        });
+
+        document.getElementById('btn-chunk-to-game').addEventListener('click', function () {
+          playClickSound();
+          switchTab('game');
+        });
+
+        renderGameScreen('1');
+      });
+    })();
+  </script>
+</body>
+</html>
